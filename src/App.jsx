@@ -26,7 +26,6 @@ import {
   compactConversationWithGroq,
   estimateTokens,
 } from './utils/contextManager';
-import { selectOptimalModel, AUTO_MODEL_ID } from './utils/modelRouter';
 
 const DEFAULT_PARAMS = {
   temperature: 0.7,
@@ -50,9 +49,9 @@ export default function App() {
   });
   const [geminiKeyStatus, setGeminiKeyStatus] = useState('empty');
 
-  // 2. Models State (Default to AUTO_MODEL_ID so LLM chooses best model automatically)
+  // 2. Models State (Default to explicit flagship model)
   const [models, setModels] = useState([...DEFAULT_MODELS, ...DEFAULT_GEMINI_MODELS]);
-  const [selectedModel, setSelectedModel] = useState(AUTO_MODEL_ID);
+  const [selectedModel, setSelectedModel] = useState('llama-3.3-70b-versatile');
   const [isRefreshingModels, setIsRefreshingModels] = useState(false);
 
   // 3. User Prompt, System State & File/Image Attachments
@@ -131,6 +130,7 @@ export default function App() {
     }
 
     setModels(combined);
+    setSelectedModel((prev) => (combined.some((m) => m.id === prev) ? prev : (combined[0]?.id || 'llama-3.3-70b-versatile')));
     setIsRefreshingModels(false);
     return combined;
   };
@@ -377,16 +377,8 @@ export default function App() {
     const images = attachedFiles.filter((f) => f.type === 'image');
     const textFiles = attachedFiles.filter((f) => f.type === 'text');
 
-    // Automatically route to the optimal model based on prompt, attachments, and active providers
-    const optimalChoice = selectOptimalModel({
-      prompt: textToRun,
-      images,
-      files: textFiles,
-      availableModels: models,
-      unavailableModelIds,
-    });
-
-    let effectiveModelId = selectedModel === AUTO_MODEL_ID ? optimalChoice.modelId : selectedModel;
+    // Selected model directly
+    let effectiveModelId = selectedModel;
     let currentModelObj = models.find((m) => m.id === effectiveModelId) || models[0];
 
     // If candidate model is Gemini but user only has Groq, or vice-versa, switch appropriately
@@ -450,7 +442,7 @@ export default function App() {
       reasoning: '',
       telemetry: null,
       model: effectiveModelId,
-      routedReason: selectedModel === AUTO_MODEL_ID ? optimalChoice.reason : null,
+      routedReason: null,
       isStreaming: true,
       pinned: false,
       muted: false,
@@ -576,22 +568,20 @@ export default function App() {
             failedThisTurn.add(candidateModelId);
             setUnavailableModelIds(new Set(failedThisTurn));
 
-            const fallback = selectOptimalModel({
-              prompt: textToRun,
-              images,
-              files: textFiles,
-              availableModels: models,
-              unavailableModelIds: failedThisTurn,
-            });
+            const fallback = models.find(
+              (m) =>
+                !failedThisTurn.has(m.id) &&
+                ((m.provider === 'gemini' && geminiApiKey) || (m.provider === 'groq' && apiKey))
+            ) || models.find((m) => !failedThisTurn.has(m.id));
 
-            if (fallback.modelId && fallback.modelId !== candidateModelId) {
+            if (fallback && fallback.id !== candidateModelId) {
               const previousFailed = candidateModelId;
-              candidateModelId = fallback.modelId;
-              candidateModelObj = models.find((m) => m.id === candidateModelId) || models[0];
+              candidateModelId = fallback.id;
+              candidateModelObj = fallback;
 
               showToast(
-                'Model Auto-Rerouted',
-                `'${previousFailed}' unavailable. Switched to '${fallback.name || fallback.modelId}'.`,
+                'Model Fallback',
+                `'${previousFailed}' unavailable. Switched to '${fallback.name || fallback.id}'.`,
                 'warning'
               );
 
@@ -602,7 +592,7 @@ export default function App() {
                     ? {
                         ...t,
                         model: candidateModelId,
-                        routedReason: fallback.reason,
+                        routedReason: null,
                         response: '',
                         reasoning: '',
                       }
@@ -674,16 +664,7 @@ export default function App() {
     showToast('Reset', 'Parameters restored to defaults.', 'success');
   };
 
-  // Determine active model choice for preview & telemetry
-  const activeRoutedModel = selectOptimalModel({
-    prompt,
-    images: attachedFiles.filter((f) => f.type === 'image'),
-    files: attachedFiles.filter((f) => f.type === 'text'),
-    availableModels: models,
-    unavailableModelIds,
-  });
-  const effectiveCurrentModelId = selectedModel === AUTO_MODEL_ID ? activeRoutedModel.modelId : selectedModel;
-  const currentModelObj = models.find((m) => m.id === effectiveCurrentModelId) || models[0];
+  const currentModelObj = models.find((m) => m.id === selectedModel) || models[0];
 
   const contextUsage = calculateContextUsage({
     systemPrompt,
@@ -713,7 +694,6 @@ export default function App() {
         models={models}
         selectedModel={selectedModel}
         setSelectedModel={setSelectedModel}
-        activeRoutedModel={activeRoutedModel}
         analysis={analysis}
         activeSidebarTab={activeSidebarTab}
         setActiveSidebarTab={setActiveSidebarTab}
@@ -731,7 +711,6 @@ export default function App() {
           isStreaming={isStreaming}
           chatHistory={chatHistory}
           selectedModel={selectedModel}
-          activeRoutedModel={activeRoutedModel}
           analysis={analysis}
           onOpenSidebarTab={(tab) => setActiveSidebarTab(tab)}
           onNewChat={handleNewChat}

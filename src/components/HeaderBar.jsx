@@ -18,7 +18,6 @@ export default function HeaderBar({
   models,
   selectedModel,
   setSelectedModel,
-  activeRoutedModel,
   analysis,
   activeSidebarTab,
   setActiveSidebarTab,
@@ -42,8 +41,7 @@ export default function HeaderBar({
     setActiveSidebarTab(activeSidebarTab === tab ? null : tab);
   };
 
-  const isAuto = selectedModel === 'auto';
-  const currentModel = models.find((m) => m.id === selectedModel) || { id: selectedModel, name: selectedModel };
+  const currentModel = models.find((m) => m.id === selectedModel) || models[0] || { id: selectedModel, name: selectedModel };
 
   return (
     <header className="border-b border-[#2D2924] bg-[#141311]/90 backdrop-blur-md sticky top-0 z-30 transition-colors">
@@ -71,19 +69,11 @@ export default function HeaderBar({
             <button
               type="button"
               onClick={() => setModelDropdownOpen(!modelDropdownOpen)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-mono shadow-editorial-sm transition-all cursor-pointer ${
-                isAuto
-                  ? 'bg-[#1E1B18] hover:bg-[#282420] border-terracotta/40 text-[#FAF7F2]'
-                  : 'bg-[#1E1B18] hover:bg-[#282420] border-[#38342F] text-[#FAF7F2]'
-              }`}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-mono shadow-editorial-sm transition-all cursor-pointer bg-[#1E1B18] hover:bg-[#282420] border-[#38342F] text-[#FAF7F2]"
             >
-              {isAuto ? (
-                <Zap className="w-3.5 h-3.5 text-terracotta fill-terracotta/30" />
-              ) : (
-                <Cpu className="w-3.5 h-3.5 text-terracotta" />
-              )}
+              <Cpu className="w-3.5 h-3.5 text-terracotta" />
               <span className="font-medium max-w-[140px] sm:max-w-[200px] truncate">
-                {isAuto ? `Auto: ${activeRoutedModel?.badge || 'Smart'}` : (currentModel.name || currentModel.id)}
+                {currentModel.name || currentModel.id}
               </span>
               <ChevronDown className="w-3 h-3 text-stone" />
             </button>
@@ -103,41 +93,8 @@ export default function HeaderBar({
                     transition={{ duration: 0.15 }}
                     className="absolute left-0 top-full mt-1.5 w-72 bg-[#1C1917] border border-[#38342F] rounded-xl shadow-dark-editorial z-50 py-1.5 max-h-80 overflow-y-auto"
                   >
-                    <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-stone-light border-b border-[#2D2924]">
-                      Model Selection
-                    </div>
-
-                    {/* Auto Option */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedModel('auto');
-                        setModelDropdownOpen(false);
-                      }}
-                      className={`w-full text-left px-3 py-2.5 text-xs font-mono flex items-center justify-between border-b border-[#2D2924] transition-colors cursor-pointer ${
-                        selectedModel === 'auto'
-                          ? 'bg-[#2A2622] text-terracotta font-semibold'
-                          : 'text-[#FAF7F2] hover:bg-[#24201D]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Zap className="w-4 h-4 text-terracotta fill-terracotta/30" />
-                        <div>
-                          <div className="font-semibold flex items-center gap-1.5">
-                            Auto (Optimal Router)
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-terracotta/15 text-terracotta border border-terracotta/30">
-                              Recommended
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-stone">
-                            Routes images, reasoning, or 70B automatically
-                          </div>
-                        </div>
-                      </div>
-                    </button>
-
-                    <div className="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-stone-muted border-b border-[#2D2924]">
-                      Manual Model Override
+                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-stone-light border-b border-[#2D2924]">
+                      Select Model
                     </div>
 
                     {models.map((m) => (

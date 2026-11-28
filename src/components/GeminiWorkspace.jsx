@@ -392,7 +392,6 @@ export default function GeminiWorkspace({
   isStreaming,
   chatHistory = [],
   selectedModel,
-  activeRoutedModel,
   analysis,
   onOpenSidebarTab,
   onNewChat,
@@ -837,19 +836,8 @@ export default function GeminiWorkspace({
               )}
             </div>
 
-            {/* Right Execution Button & Auto Model Pill */}
+            {/* Right Execution Button & Token Count */}
             <div className="flex items-center gap-2">
-              {/* Dynamic Auto-Route Indicator Pill */}
-              {selectedModel === 'auto' && activeRoutedModel && (
-                <div
-                  className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#181614] border border-[#332F2A] text-[10px] font-mono text-stone-light"
-                  title={`Auto-selected for this input: ${activeRoutedModel.name}`}
-                >
-                  <Zap className="w-3 h-3 text-terracotta fill-terracotta/20 animate-pulse" />
-                  <span className="text-terracotta font-medium">{activeRoutedModel.badge}</span>
-                </div>
-              )}
-
               <span className="text-[10px] font-mono text-stone dark:text-stone-light hidden sm:inline">
                 {analysis?.metrics?.approxTokens || 0} tokens
               </span>
