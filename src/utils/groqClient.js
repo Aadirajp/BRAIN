@@ -7,14 +7,8 @@
 
 export const DEFAULT_MODELS = [
   { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile', provider: 'groq', context: '128k', context_window: 131072, isReasoning: false, isVision: false },
-  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (Ultra-fast)', provider: 'groq', context: '128k', context_window: 131072, isReasoning: false, isVision: false },
-  { id: 'llama-3.2-11b-vision-preview', name: 'Llama 3.2 11B Vision', provider: 'groq', context: '128k', context_window: 131072, isReasoning: false, isVision: true },
-  { id: 'llama-3.2-90b-vision-preview', name: 'Llama 3.2 90B Vision', provider: 'groq', context: '128k', context_window: 131072, isReasoning: false, isVision: true },
   { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B (Reasoning)', provider: 'groq', context: '128k', context_window: 131072, isReasoning: true, isVision: false },
   { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B (Reasoning)', provider: 'groq', context: '128k', context_window: 131072, isReasoning: true, isVision: false },
-  { id: 'deepseek-r1-distill-llama-70b', name: 'DeepSeek R1 Distill 70B', provider: 'groq', context: '128k', context_window: 131072, isReasoning: true, isVision: false },
-  { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B 32k', provider: 'groq', context: '32k', context_window: 32768, isReasoning: false, isVision: false },
-  { id: 'gemma2-9b-it', name: 'Gemma 2 9B IT', provider: 'groq', context: '8k', context_window: 8192, isReasoning: false, isVision: false },
 ];
 
 /**
@@ -42,8 +36,9 @@ export async function fetchGroqModels(apiKey) {
   const data = await response.json();
   const rawList = Array.isArray(data.data) ? data.data : [];
 
-  // Filter out audio, speech, embedding, or non-chat models
+  // Filter out audio, speech, embedding, or non-chat models, plus decommissioned models
   const chatModels = rawList.filter((m) => {
+    if (m.active === false) return false;
     const id = m.id.toLowerCase();
     return (
       !id.includes('whisper') &&
@@ -53,7 +48,13 @@ export async function fetchGroqModels(apiKey) {
       !id.includes('audio') &&
       !id.includes('embedding') &&
       !id.includes('guard') &&
-      !id.includes('safeguard')
+      !id.includes('safeguard') &&
+      !id.includes('vision-preview') &&
+      !id.includes('mixtral') &&
+      !id.includes('gemma') &&
+      !id.includes('llama3-') &&
+      !id.includes('llama-3.1-8b-instant') &&
+      !id.includes('deepseek-r1-distill')
     );
   });
 

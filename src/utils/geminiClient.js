@@ -6,11 +6,11 @@
  */
 
 export const DEFAULT_GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'gemini', context: '1M', context_window: 1048576, isReasoning: true, isVision: true },
-  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'gemini', context: '2M', context_window: 2097152, isReasoning: true, isVision: true },
   { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', provider: 'gemini', context: '1M', context_window: 1048576, isReasoning: false, isVision: true },
   { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', provider: 'gemini', context: '1M', context_window: 1048576, isReasoning: false, isVision: true },
   { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', provider: 'gemini', context: '2M', context_window: 2097152, isReasoning: true, isVision: true },
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'gemini', context: '1M', context_window: 1048576, isReasoning: true, isVision: true },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'gemini', context: '2M', context_window: 2097152, isReasoning: true, isVision: true },
 ];
 
 /**
@@ -42,7 +42,9 @@ export async function fetchGeminiModels(apiKey) {
       !name.includes('embedding') &&
       !name.includes('aqa') &&
       !name.includes('imagen') &&
-      !name.includes('text-embedding')
+      !name.includes('text-embedding') &&
+      !name.includes('gemini-1.0') &&
+      !name.includes('gemini-pro-vision')
     );
   });
 

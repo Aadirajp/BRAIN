@@ -73,7 +73,14 @@ export default function App() {
   const [isRefining, setIsRefining] = useState(false);
   const [refinementData, setRefinementData] = useState('');
   const [isCompacting, setIsCompacting] = useState(false);
-  const [unavailableModelIds, setUnavailableModelIds] = useState(new Set());
+  const [unavailableModelIds, setUnavailableModelIds] = useState(() => {
+    try {
+      const stored = localStorage.getItem('unavailable_model_ids');
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
 
   // 7. Sidebar Drawer State: null | 'analyzer' | 'parameters' | 'system' | 'vault'
   const [activeSidebarTab, setActiveSidebarTab] = useState(null);
@@ -129,10 +136,31 @@ export default function App() {
       }
     }
 
-    setModels(combined);
-    setSelectedModel((prev) => (combined.some((m) => m.id === prev) ? prev : (combined[0]?.id || 'llama-3.3-70b-versatile')));
+    // Filter out any models previously confirmed unavailable/decommissioned
+    const activeClean = combined.filter((m) => !unavailableModelIds.has(m.id));
+    setModels(activeClean);
+    setSelectedModel((prev) => (activeClean.some((m) => m.id === prev) ? prev : (activeClean[0]?.id || 'llama-3.3-70b-versatile')));
     setIsRefreshingModels(false);
-    return combined;
+    return activeClean;
+  };
+
+  const handleRemoveModel = (modelIdToRemove) => {
+    setUnavailableModelIds((prev) => {
+      const next = new Set(prev);
+      next.add(modelIdToRemove);
+      try {
+        localStorage.setItem('unavailable_model_ids', JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+    setModels((prev) => {
+      const remaining = prev.filter((m) => m.id !== modelIdToRemove);
+      if (selectedModel === modelIdToRemove) {
+        setSelectedModel(remaining[0]?.id || 'llama-3.3-70b-versatile');
+      }
+      return remaining;
+    });
+    showToast('Model Removed', `'${modelIdToRemove}' removed from list.`, 'info');
   };
 
   // Initial sync on mount
@@ -564,24 +592,36 @@ export default function App() {
           }
 
           const isAccessErr = isModelAccessError(err.message);
-          if (isAccessErr && attempts < maxAttempts) {
+          if (isAccessErr) {
             failedThisTurn.add(candidateModelId);
-            setUnavailableModelIds(new Set(failedThisTurn));
+            setUnavailableModelIds((prev) => {
+              const next = new Set(prev);
+              next.add(candidateModelId);
+              try {
+                localStorage.setItem('unavailable_model_ids', JSON.stringify([...next]));
+              } catch {}
+              return next;
+            });
+
+            // Permanently remove broken model from list so it is never shown again
+            setModels((prev) => prev.filter((m) => m.id !== candidateModelId));
 
             const fallback = models.find(
               (m) =>
+                m.id !== candidateModelId &&
                 !failedThisTurn.has(m.id) &&
                 ((m.provider === 'gemini' && geminiApiKey) || (m.provider === 'groq' && apiKey))
-            ) || models.find((m) => !failedThisTurn.has(m.id));
+            ) || models.find((m) => m.id !== candidateModelId && !failedThisTurn.has(m.id));
 
-            if (fallback && fallback.id !== candidateModelId) {
+            if (fallback && attempts < maxAttempts) {
               const previousFailed = candidateModelId;
               candidateModelId = fallback.id;
               candidateModelObj = fallback;
+              setSelectedModel(fallback.id);
 
               showToast(
-                'Model Fallback',
-                `'${previousFailed}' unavailable. Switched to '${fallback.name || fallback.id}'.`,
+                'Model Removed',
+                `'${previousFailed}' does not work and has been removed from the list. Switched to '${fallback.name || fallback.id}'.`,
                 'warning'
               );
 
@@ -664,7 +704,8 @@ export default function App() {
     showToast('Reset', 'Parameters restored to defaults.', 'success');
   };
 
-  const currentModelObj = models.find((m) => m.id === selectedModel) || models[0];
+  const visibleModels = models.filter((m) => !unavailableModelIds.has(m.id));
+  const currentModelObj = visibleModels.find((m) => m.id === selectedModel) || visibleModels[0] || models[0];
 
   const contextUsage = calculateContextUsage({
     systemPrompt,
@@ -691,9 +732,10 @@ export default function App() {
       <HeaderBar
         apiKey={apiKey || geminiApiKey}
         keyStatus={overallKeyStatus}
-        models={models}
+        models={visibleModels}
         selectedModel={selectedModel}
         setSelectedModel={setSelectedModel}
+        onRemoveModel={handleRemoveModel}
         analysis={analysis}
         activeSidebarTab={activeSidebarTab}
         setActiveSidebarTab={setActiveSidebarTab}
@@ -746,7 +788,7 @@ export default function App() {
             systemPrompt={systemPrompt}
             setSystemPrompt={setSystemPrompt}
             // Parameters
-            models={models}
+            models={visibleModels}
             selectedModel={selectedModel}
             setSelectedModel={setSelectedModel}
             currentModelObj={currentModelObj}

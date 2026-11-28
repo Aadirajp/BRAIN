@@ -9,7 +9,8 @@ import {
   ChevronDown,
   SquarePen,
   Sparkles,
-  Zap
+  Zap,
+  X
 } from 'lucide-react';
 
 export default function HeaderBar({
@@ -18,6 +19,7 @@ export default function HeaderBar({
   models,
   selectedModel,
   setSelectedModel,
+  onRemoveModel,
   analysis,
   activeSidebarTab,
   setActiveSidebarTab,
@@ -98,21 +100,26 @@ export default function HeaderBar({
                     </div>
 
                     {models.map((m) => (
-                      <button
+                      <div
                         key={m.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedModel(m.id);
-                          setModelDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-xs font-mono flex items-center justify-between transition-colors cursor-pointer ${
+                        className={`w-full text-left px-3 py-2 text-xs font-mono flex items-center justify-between transition-colors ${
                           selectedModel === m.id
                             ? 'bg-[#2A2622] text-terracotta font-semibold'
                             : 'text-[#FAF7F2] hover:bg-[#24201D]'
                         }`}
                       >
-                        <span className="truncate max-w-[150px]">{m.name || m.id}</span>
-                        <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedModel(m.id);
+                            setModelDropdownOpen(false);
+                          }}
+                          className="flex-1 text-left truncate flex items-center gap-1.5 cursor-pointer py-0.5"
+                        >
+                          <span className="truncate max-w-[140px]">{m.name || m.id}</span>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
                           {m.provider === 'gemini' ? (
                             <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
                               Gemini
@@ -132,8 +139,21 @@ export default function HeaderBar({
                               Reasoning
                             </span>
                           )}
+                          {onRemoveModel && models.length > 1 && (
+                            <button
+                              type="button"
+                              title={`Remove ${m.name || m.id} from list`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemoveModel(m.id);
+                              }}
+                              className="ml-1 p-1 rounded text-stone hover:text-terracotta hover:bg-[#38342F] transition-colors cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
                         </div>
-                      </button>
+                      </div>
                     ))}
                   </motion.div>
                 </>
